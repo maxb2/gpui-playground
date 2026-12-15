@@ -1,42 +1,372 @@
 use gpui::{
-    App, AppContext, Bounds, Context, IntoElement, ParentElement, QuitMode, Render, SharedString,
-    Styled, TaskExt, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    App, AppContext, Bounds, Context, InteractiveElement, IntoElement, ParentElement, QuitMode,
+    Render, StatefulInteractiveElement, Styled, TaskExt, Window, WindowBounds, WindowOptions, div,
+    px, rgb, size,
 };
 use gpui_platform::application;
- 
-struct HelloWorld {
-    text: SharedString,
+
+// struct Counter {
+//     count: i32,
+// }
+
+enum NumSign {
+    Pos,
+    Neg,
 }
- 
-impl Render for HelloWorld {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+
+struct NumberString {
+    nums: Vec<String>,
+    sign: NumSign,
+}
+
+impl Render for NumberString {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         div()
-            .size_full()
             .flex()
+            .flex_col()
+            .gap_4()
+            .bg(rgb(0x1e1e2e))
+            .size_full()
             .justify_center()
             .items_center()
-            .bg(rgb(0x505050))
-            .border_1()
-            .border_color(rgb(0x0000ff))
-            .text_xl()
-            .text_color(rgb(0xffffff))
-            .child(format!("Hello, {}!", self.text))
+            .child(
+                div()
+                    .text_3xl()
+                    .text_color(rgb(0xcdd6f4))
+                    .child(match self.sign {
+                        NumSign::Pos => self.nums.join(""),
+                        NumSign::Neg => String::from("-") + &self.nums.join(""),
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .gap_2()
+                    // .child(
+                    //     div()
+                    //         .id("decrement")
+                    //         .px_4()
+                    //         .py_2()
+                    //         .bg(rgb(0x313244))
+                    //         .hover(|style| style.bg(rgb(0x45475a)))
+                    //         .rounded_md()
+                    //         .cursor_pointer()
+                    //         .text_color(rgb(0xcdd6f4))
+                    //         .on_click(cx.listener(|counter, _, _, cx| {
+                    //             counter.count -= 1;
+                    //             cx.notify();
+                    //         }))
+                    //         .child("−"),
+                    // )
+                    .child(
+                        div()
+                            .grid()
+                            .grid_cols(4)
+                            .grid_rows(5)
+                            .child(
+                                div()
+                                    .id("ac")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums = Vec::new();
+                                        num_string.sign = NumSign::Pos;
+                                        cx.notify();
+                                    }))
+                                    .child("AC"),
+                            )
+                            .child(
+                                div()
+                                    .id("pm")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        match num_string.sign {
+                                            NumSign::Neg => num_string.sign = NumSign::Pos,
+                                            NumSign::Pos => num_string.sign = NumSign::Neg,
+                                        };
+                                        cx.notify();
+                                    }))
+                                    .child("+/-"),
+                            )
+                            .child(
+                                div()
+                                    .id("perc")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .child("%"),
+                            )
+                            .child(
+                                div()
+                                    .id("div")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .child("÷"),
+                            )
+                            .child(
+                                div()
+                                    .id("7")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("7"));
+                                        cx.notify();
+                                    }))
+                                    .child("7"),
+                            )
+                            .child(
+                                div()
+                                    .id("8")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("8"));
+                                        cx.notify();
+                                    }))
+                                    .child("8"),
+                            )
+                            .child(
+                                div()
+                                    .id("9")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("9"));
+                                        cx.notify();
+                                    }))
+                                    .child("9"),
+                            )
+                            .child(
+                                div()
+                                    .id("mul")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .child("x"),
+                            )
+                            .child(
+                                div()
+                                    .id("4")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("4"));
+                                        cx.notify();
+                                    }))
+                                    .child("4"),
+                            )
+                            .child(
+                                div()
+                                    .id("5")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("5"));
+                                        cx.notify();
+                                    }))
+                                    .child("5"),
+                            )
+                            .child(
+                                div()
+                                    .id("6")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("6"));
+                                        cx.notify();
+                                    }))
+                                    .child("6"),
+                            )
+                            .child(
+                                div()
+                                    .id("sub")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .child("-"),
+                            )
+                            .child(
+                                div()
+                                    .id("1")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("1"));
+                                        cx.notify();
+                                    }))
+                                    .child("1"),
+                            )
+                            .child(
+                                div()
+                                    .id("2")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("2"));
+                                        cx.notify();
+                                    }))
+                                    .child("2"),
+                            )
+                            .child(
+                                div()
+                                    .id("3")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("3"));
+                                        cx.notify();
+                                    }))
+                                    .child("3"),
+                            )
+                            .child(
+                                div()
+                                    .id("add")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .child("+"),
+                            )
+                            .child(div())
+                            .child(
+                                div()
+                                    .id("0")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("0"));
+                                        cx.notify();
+                                    }))
+                                    .child("0"),
+                            )
+                            .child(
+                                div()
+                                    .id("mant")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .on_click(cx.listener(|num_string, _, _, cx| {
+                                        num_string.nums.push(String::from("."));
+                                        cx.notify();
+                                    }))
+                                    .child("."),
+                            )
+                            .child(
+                                div()
+                                    .id("eq")
+                                    .px_4()
+                                    .py_2()
+                                    .bg(rgb(0x313244))
+                                    .hover(|style| style.bg(rgb(0x45475a)))
+                                    .rounded_md()
+                                    .cursor_pointer()
+                                    .text_color(rgb(0xcdd6f4))
+                                    .child("="),
+                            ),
+                    ),
+            )
     }
 }
- 
+
 fn main() {
     application()
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
-            let bounds = Bounds::centered(None, size(px(500.0), px(500.0)), cx);
+            let bounds = Bounds::centered(None, size(px(300.0), px(400.0)), cx);
             cx.open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     ..Default::default()
                 },
                 |_, cx| {
-                    cx.new(|_| HelloWorld {
-                        text: "World".into(),
+                    cx.new(|_| NumberString {
+                        nums: Vec::new(),
+                        sign: NumSign::Pos,
                     })
                 },
             )
