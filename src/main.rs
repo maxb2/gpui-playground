@@ -1,25 +1,38 @@
 use gpui::{
-    App, AppContext, Bounds, Context, Div, InteractiveElement, IntoElement, ParentElement,
-    QuitMode, Render, StatefulInteractiveElement, Styled, TaskExt, Window, WindowBounds,
-    WindowOptions, div, px, rgb, size,
+    App, AppContext, Bounds, Context, Div, InteractiveElement, IntoElement, KeyBinding,
+    ParentElement, QuitMode, Render, StatefulInteractiveElement, Styled, TaskExt, Window,
+    WindowBounds, WindowOptions, actions, div, px, rgb, size,
 };
 use gpui_platform::application;
 use num_parser::eval;
 
-#[derive(PartialOrd, Ord, PartialEq, Eq)]
-enum CalcOperation {
-    Subtract,
-    Add,
-    Divide,
-    Multiply,
-    // Exponentiate,
-}
+actions!(
+    text_input,
+    [
+        _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, Multiply, Add, Subtract, Divide, LParens, RParens,
+        Equal
+    ]
+);
 
 struct Calculator {
     state: String,
     num_has_decimal: bool,
     is_op: bool,
     err: bool,
+}
+
+impl Calculator {
+    fn simplify(self: &mut Self) {
+        let res = eval(&self.state);
+        if res.is_err() {
+            self.state = String::from("err");
+            self.err = true;
+        } else {
+            self.state = res.expect("unreachable").to_string();
+            self.num_has_decimal = true;
+            self.is_op = false;
+        }
+    }
 }
 
 macro_rules! num_push {
@@ -90,17 +103,20 @@ impl Render for Calculator {
                         )
                         .child(
                             calc_btn()
-                                .id("pm")
-                                // .on_click(cx.listener(|num_string, _, _, cx| {
-                                //     match num_string.sign {
-                                //         NumSign::Neg => num_string.sign = NumSign::Pos,
-                                //         NumSign::Pos => num_string.sign = NumSign::Neg,
-                                //     };
-                                //     cx.notify();
-                                // }))
-                                .child("+/-"),
+                                .id("lparens")
+                                .on_click(cx.listener(|calc, _, _, cx| {
+                                    num_push!('(', calc, cx);
+                                }))
+                                .child("("),
                         )
-                        .child(calc_btn().id("perc").child("%"))
+                        .child(
+                            calc_btn()
+                                .id("rparens")
+                                .on_click(cx.listener(|calc, _, _, cx| {
+                                    num_push!(')', calc, cx);
+                                }))
+                                .child(")"),
+                        )
                         .child(
                             calc_btn()
                                 .id("div")
@@ -230,17 +246,8 @@ impl Render for Calculator {
                             calc_btn()
                                 .id("eq")
                                 .on_click(cx.listener(|calc, _, _, cx| {
-                                    let res = eval(&calc.state);
-                                    if res.is_err() {
-                                        calc.state = String::from("err");
-                                        calc.err = true;
-                                        cx.notify();
-                                    } else {
-                                        calc.state = res.expect("unreachable").to_string();
-                                        calc.num_has_decimal = true;
-                                        calc.is_op = false;
-                                        cx.notify();
-                                    }
+                                    calc.simplify();
+                                    cx.notify();
                                 }))
                                 .child("="),
                         ),
@@ -250,12 +257,29 @@ impl Render for Calculator {
 }
 
 fn main() {
-    assert!(CalcOperation::Multiply > CalcOperation::Divide);
-    assert!(CalcOperation::Divide > CalcOperation::Add);
-    assert!(CalcOperation::Add > CalcOperation::Subtract);
     application()
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(|cx: &mut App| {
+            cx.bind_keys([
+                KeyBinding::new("0", _0, None),
+                KeyBinding::new("1", _1, None),
+                KeyBinding::new("2", _2, None),
+                KeyBinding::new("3", _3, None),
+                KeyBinding::new("4", _4, None),
+                KeyBinding::new("5", _5, None),
+                KeyBinding::new("6", _6, None),
+                KeyBinding::new("7", _7, None),
+                KeyBinding::new("8", _8, None),
+                KeyBinding::new("9", _9, None),
+                KeyBinding::new("*", Multiply, None),
+                KeyBinding::new("/", Divide, None),
+                KeyBinding::new("+", Add, None),
+                KeyBinding::new("-", Subtract, None),
+                KeyBinding::new("enter", Equal, None),
+                KeyBinding::new("(", LParens, None),
+                KeyBinding::new(")", RParens, None),
+            ]);
+
             let bounds = Bounds::centered(None, size(px(300.0), px(400.0)), cx);
             cx.open_window(
                 WindowOptions {
@@ -263,15 +287,172 @@ fn main() {
                     ..Default::default()
                 },
                 |_, cx| {
-                    cx.new(|_| Calculator {
+                    let root = cx.new(|_| Calculator {
                         state: String::new(),
                         is_op: false,
                         num_has_decimal: false,
                         err: false,
-                    })
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_0, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('0', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_1, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('1', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_2, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('2', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_3, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('3', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_4, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('4', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_5, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('5', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_6, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('6', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_7, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('7', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_8, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('8', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &_9, cx| {
+                            root.update(cx, |calc, cx| {
+                                num_push!('9', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &Multiply, cx| {
+                            root.update(cx, |calc, cx| {
+                                op_push!('*', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &Divide, cx| {
+                            root.update(cx, |calc, cx| {
+                                op_push!('/', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &Add, cx| {
+                            root.update(cx, |calc, cx| {
+                                op_push!('+', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &Subtract, cx| {
+                            root.update(cx, |calc, cx| {
+                                op_push!('-', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &LParens, cx| {
+                            root.update(cx, |calc, cx| {
+                                op_push!('(', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &RParens, cx| {
+                            root.update(cx, |calc, cx| {
+                                op_push!(')', calc, cx);
+                            })
+                        }
+                    });
+
+                    cx.on_action({
+                        let root = root.clone();
+                        move |_: &Equal, cx| {
+                            root.update(cx, |calc, cx| {
+                                calc.simplify();
+                                cx.notify();
+                            })
+                        }
+                    });
+
+                    root
                 },
             )
             .detach_and_log_err(cx);
+
             cx.activate(true);
         });
 }
